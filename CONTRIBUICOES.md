@@ -11,5 +11,5 @@
 > Saída de: `git log --oneline --author="Disraelle"`
 
 ```
-<colar aqui após commitar o trabalho>
+ef4d5c0 Pipeline de ingestão sample_mflix -> Bronze (Delta) com evidências
 ```
