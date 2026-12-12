@@ -1,0 +1,6 @@
+pymongo
+pyyaml
+deltalake
+pyarrow
+pytest
+# Databricks: pyspark/delta já vêm no runtime
