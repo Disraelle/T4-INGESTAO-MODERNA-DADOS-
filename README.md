@@ -1,8 +1,8 @@
 # Ingestão Moderna de Dados — sample_mflix → Bronze
 
-> Grupo: **<nome>** — Turma **<XX>**
+> Trabalho individual: **Disraelle Gomes Batista** (matrícula 2652534) — Turma **<XX>**
 
-Pipeline genérica e parametrizada que extrai as 6 coleções do `sample_mflix` (MongoDB Atlas) para a camada Bronze (Delta Lake), com rastreabilidade, controle de execuções e reconciliação.
+Pipeline genérica e parametrizada que extrai as 6 coleções do `sample_mflix` (MongoDB) para a camada Bronze (Delta Lake), com rastreabilidade, controle de execuções e reconciliação.
 
 ## 1. Arquitetura
 Ver [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
@@ -70,7 +70,7 @@ python -m pytest tests -q
 |---|---|---|---|
 | Leitura em lotes / paginação por `_id` | Sim | `MongoExtractor.read_batches` | Cada página é uma query `sort _id` + `$gt` do último `_id` + `limit(batch_size)`. Memória limitada a um lote; `embedded_movies` usa lote de 500 por causa dos embeddings. A paginação por chave (e não um cursor longo) torna cada página retentável sem perder a posição. |
 | Projection / pushdown | Parcial | `params.projection`, `max_watermark` | O mecanismo existe e é configurável por coleção (`collections.json`), mas está `null` nas 6: a Bronze deve preservar o documento como veio (R6), então não projetamos na extração. É usado onde vale: `max_watermark` traz só o campo de watermark. |
-| Paralelismo / nº de partições (small files, skew) | Pendente | Bronze (Etapa 5) | Hoje a landing gera 1 arquivo por coleção por execução (evita small files). Particionamento da Bronze por `_ingestion_date` será documentado na Etapa 5. |
+| Paralelismo / nº de partições (small files, skew) | Parcial | Landing e Bronze | A landing gera 1 arquivo por coleção por execução (evita small files). A Bronze é particionada por `_ingestion_date` (poucas partições, sem skew por chave); `output_partitions: 1` está no YAML, mas o `BronzeWriter` Spark não faz `coalesce` explícito e o backend local grava um commit por lote de 5.000 linhas. |
 | Sem collect()/toPandas()/list(cursor) | Sim, com exceção | `read_batches` | Nenhum `collect()`/`toPandas()`. Há `list(cursor)` apenas sobre a página já limitada por `.limit(batch_size)`, nunca sobre a coleção. A landing é escrita lote a lote em arquivo. |
 | Connection pooling | Sim | `MongoExtractor.__init__` | Um único `MongoClient` (`maxPoolSize=10`) por execução, reaproveitado por todas as coleções e queries. |
 | Retry com backoff | Sim | `MongoExtractor._with_retry` | Backoff exponencial (2, 4, 8, 16, 32 s) em `AutoReconnect`, `NetworkTimeout` e `ServerSelectionTimeoutError`; parâmetros em `pipeline_config.yaml` (`max_retries`, `backoff_seconds`). Testado com falha simulada: recuperou na 3ª tentativa e propagou o erro após esgotar. |
@@ -90,7 +90,7 @@ python -m pytest tests -q
 - **Watermark persistida em:** `control_ingestion_log.watermark_final` (`DeltaControl.get_last_watermark`). Só avança em execução `SUCCESS` e é mantida quando a execução não lê nada, então uma falha nunca "pula" dados.
 - **Filtro incremental:** `{campo_watermark: {$gt: watermark}}`; sem watermark prévia, carga inicial completa.
 - **Estratégia de idempotência (decisão):** a Bronze continua *append-only*, mas a gravação é um `MERGE ... WHEN NOT MATCHED THEN INSERT` pela chave `(_source_id, _row_hash)`, onde `_row_hash` é o hash do documento bruto. Efeito: rodar duas vezes não duplica nada; um documento reprocessado idêntico é ignorado; um documento alterado entra como nova versão (histórico preservado para a Silver pegar o *latest*). Isso também absorve a releitura de fronteira da watermark de string em `movies` (os 95 registros sem fração) e as recargas full.
-- **Status da implementação:** watermark persistida e filtro incremental implementados e testados contra o Mongo real (execução 1: 23.539 e 50.320 lidos; execução 2: 0 lidos, `SUCCESS`). O `MERGE` na Bronze e a prova de idempotência (contagem idêntica após reexecução) dependem da Etapa 5 e ainda **não existem**.
+- **Status da implementação:** watermark, filtro incremental e `MERGE` implementados e executados contra o MongoDB real. **Prova de idempotência:** na execução 2, as coleções full foram relidas (185, 1.564, 1, 1.500 registros) e 100% foram ignoradas (`qtd_gravada_destino = 0`); contagens e `_source_id` distintos na Bronze em `docs/evidencias/contagens_bronze.txt`. Teste automatizado em `tests/`.
 
 ### R4 — Rastreabilidade
 Colunas: `_ingestion_id`, `_ingestion_timestamp`, `_source_path`, `_load_type`, `_ingestion_date` (+ `_source_id`). Geradas em `BronzeWriter._build` (Spark) e `LocalBronzeWriter.load` (local).
@@ -121,7 +121,7 @@ Ver `docs/evidencias/` e a saída da `control_ingestion_log`:
 
 1. Carga full inicial — `docs/evidencias/control_ingestion_log.txt` (execução 1: 23.539 movies, 50.320 comments, 185 users, 1.564 theaters, 1 session, 1.500 embedded_movies)
 2. Incremental sem novidades — mesmo arquivo (execução 2: lidas=0 nas incrementais; full reprocessadas ignoradas = idempotência)
-3. Incremental com dados novos — mesmo arquivo (execução 3: 2 comentários `[evidencia-execucao-3]` inseridos, lidas=2; contagens em `contagens_bronze.txt`, sem duplicados)
+3. Incremental com dados novos — mesmo arquivo (execução 3: 2 comentários de teste `[evidencia-execucao-3]` inseridos na origem, lidas=2; removidos da origem depois da execução; contagens em `contagens_bronze.txt`, sem duplicados)
 
 ## 6. Bônus implementados
 - Testes automatizados: `tests/` (qualidade, watermark, hash, idempotência, quarentena).
@@ -132,3 +132,22 @@ Ver `docs/evidencias/` e a saída da `control_ingestion_log`:
 
 ## 8. Contribuições
 Ver [CONTRIBUICOES.md](CONTRIBUICOES.md).
+
+## 9. Checklist de entrega
+
+Estado verificado em 2026-12-12 (`[x]` feito e verificado; `[ ]` pendente).
+
+- [x] A pipeline processa todas as coleções com o mesmo código (`IngestionPipeline` + `config/collections.json`)
+- [x] Pelo menos uma coleção incremental com watermark persistida (`movies` e `comments`, em `control_ingestion_log.watermark_final`)
+- [x] `control_ingestion_log` com **3 execuções** (18 linhas, 6 coleções × 3; `docs/evidencias/control_ingestion_log.txt`)
+- [x] Colunas de rastreabilidade R4 em todas as tabelas Bronze (`_ingestion_id`, `_ingestion_timestamp`, `_source_path`, `_load_type`, `_ingestion_date`)
+- [x] Evidências salvas em texto: `docs/evidencias/control_ingestion_log.txt`, `contagens_bronze.txt`
+- [ ] Evidências em PNG (`execucao_01_full_load.png`, `execucao_02_incremental_sem_novidades.png`, `execucao_03_incremental_com_dados.png`) — tirar prints do terminal/query
+- [x] README com diagrama de arquitetura; `docs/ARQUITETURA.md` com o fluxo real
+- [x] Nenhuma credencial na árvore de trabalho nem no histórico **local** (`git log -p | Select-String "Aluno%40|167.88"` vazio)
+- [ ] Histórico limpo publicado: `git push --force-with-lease origin main` (o `origin/main` ainda tem a URI antiga; o repositório original da disciplina também a contém)
+- [x] `CONTRIBUICOES.md` preenchido, com commits
+- [x] Testes automatizados passando (`python -m pytest tests -q`)
+- [ ] Execução equivalente no Databricks (as evidências vieram do backend local `jobs/run_local.py`)
+- [ ] Pull Request aberto: título `[Trabalho Final] <Grupo> — Turma <XX>`, corpo com a saída do `control_ingestion_log` das 3 execuções
+
