@@ -142,7 +142,7 @@ Estado verificado em 2026-12-12 (`[x]` feito e verificado; `[ ]` pendente).
 - [x] `control_ingestion_log` com **3 execuções** (18 linhas, 6 coleções × 3; `docs/evidencias/control_ingestion_log.txt`)
 - [x] Colunas de rastreabilidade R4 em todas as tabelas Bronze (`_ingestion_id`, `_ingestion_timestamp`, `_source_path`, `_load_type`, `_ingestion_date`)
 - [x] Evidências salvas em texto: `docs/evidencias/control_ingestion_log.txt`, `contagens_bronze.txt`
-- [ ] Evidências em PNG (`execucao_01_full_load.png`, `execucao_02_incremental_sem_novidades.png`, `execucao_03_incremental_com_dados.png`) — tirar prints do terminal/query
+- [x] Evidências em PNG em `docs/evidencias/` (`execucao_01_full_load.png`, `execucao_02_incremental_sem_novidades.png`, `execucao_03_incremental_com_dados.png`), geradas a partir do `control_ingestion_log` por `jobs/gerar_evidencias_png.py` (renderização da tabela, não captura de tela)
 - [x] README com diagrama de arquitetura; `docs/ARQUITETURA.md` com o fluxo real
 - [x] Nenhuma credencial na árvore de trabalho nem no histórico **local** (`git log -p | Select-String "Aluno%40|167.88"` vazio)
 - [ ] Histórico limpo publicado: `git push --force-with-lease origin main` (o `origin/main` ainda tem a URI antiga; o repositório original da disciplina também a contém)
