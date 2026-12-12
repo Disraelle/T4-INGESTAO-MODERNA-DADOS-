@@ -34,6 +34,7 @@ pip install -r requirements.txt
 $env:MONGO_URI = "<uri>"          # nunca versionar
 python jobs/run_local.py          # todas as coleções (rode 3x para as evidências)
 python jobs/run_local.py --log    # imprime control_ingestion_log
+python jobs/bronze_job.py         # reprocessa a landing -> Bronze (idempotente)
 python -m pytest tests -q
 ```
 **Databricks:** criar o secret com `notebooks/00_create_secrets.py`, clonar o repo em Repos e rodar `jobs/ingestion_job.py` (landing em Volume, Bronze/log em Delta no Unity Catalog; Spark em `src/loader.py` e `src/control.py`). `src/local_backend.py` implementa as mesmas interfaces para execução local.
@@ -126,7 +127,7 @@ Ver `docs/evidencias/` e a saída da `control_ingestion_log`:
 - Testes automatizados: `tests/` (qualidade, watermark, hash, idempotência, quarentena).
 
 ## 7. Limitações conhecidas
-- Evidências geradas com o backend local (`deltalake`), não no Databricks; `jobs/bronze_job.py` ainda é esqueleto (landing→Bronze roda dentro do `IngestionPipeline`).
+- Evidências geradas com o backend local (`deltalake`), não no Databricks; `jobs/bronze_job.py` é um job de reprocessamento (landing→Bronze); no fluxo normal a carga da Bronze roda dentro do `IngestionPipeline`.
 - Watermark de `movies` é string; documentos com `lastupdated` ausente nunca entram na carga incremental.
 
 ## 8. Contribuições

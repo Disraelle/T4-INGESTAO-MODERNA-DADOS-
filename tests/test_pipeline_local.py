@@ -61,3 +61,30 @@ def test_bronze_idempotente_quarentena_e_hash(tmp_path):
 
     f.write_text(json.dumps({"_id": "1", "a": 99}) + "\n", encoding="utf-8")   # doc alterado
     assert w.load(str(f), p, "run-3")["inseridos"] == 1   # nova versão, histórico preservado
+
+
+def test_bronze_job_reprocessa_landing_idempotente(tmp_path):
+    import importlib.util, os
+    from src.config import load_pipeline_config
+    from src.local_backend import LocalControl
+
+    spec = importlib.util.spec_from_file_location("bronze_job", os.path.join("jobs", "bronze_job.py"))
+    bj = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bj)
+
+    cfg = load_pipeline_config("config/pipeline_config.yaml")
+    p = CollectionParams("db", "users", "full", None, "bronze.users")
+    land = tmp_path / "landing" / "users"
+    land.mkdir(parents=True)
+    (land / "users_20260101T000000_abcd1234.jsonl").write_text(
+        json.dumps({"_id": "1"}) + "\n" + json.dumps({"_id": "2"}) + "\n", encoding="utf-8")
+    lake = str(tmp_path / "lake")
+    control = LocalControl(lake, cfg)
+    control.ensure_table()
+    w = LocalBronzeWriter(lake, cfg)
+
+    l1 = bj.reprocess(w, control, cfg, [p], str(tmp_path / "landing"))[0]
+    assert (l1.status, l1.qtd_gravada_destino) == ("SUCCESS", 2)
+    l2 = bj.reprocess(w, control, cfg, [p], str(tmp_path / "landing"))[0]
+    assert (l2.status, l2.qtd_gravada_destino, l2.qtd_ignorada_duplicada) == ("SUCCESS", 0, 2)
+    assert control.get_last_watermark("users") is None      # não mexe na watermark
