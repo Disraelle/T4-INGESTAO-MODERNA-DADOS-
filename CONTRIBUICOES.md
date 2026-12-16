@@ -11,7 +11,11 @@
 > Saída de: `git log --oneline --author="Disraelle"`
 
 ```
-4c429da Implementa jobs/bronze_job.py (reprocessamento landing -> Bronze) com teste
-63f87aa Registra commits em CONTRIBUICOES.md
-ef4d5c0 Pipeline de ingestão sample_mflix -> Bronze (Delta) com evidências
+b3a52a0 Remove URI com credencial de code-samples/create-secret.py
+be6e706 Gera PNGs das evidências das 3 execuções
+2159172 README final com checklist de entrega
+1f375ae Atualiza CONTRIBUICOES.md com os commits
+63a7cfd Implementa jobs/bronze_job.py (reprocessamento landing -> Bronze) com teste
+73797a2 Registra commits em CONTRIBUICOES.md
+52852c2 Pipeline de ingestão sample_mflix -> Bronze (Delta) com evidências
 ```
