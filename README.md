@@ -144,8 +144,8 @@ Estado verificado em 2026-12-12 (`[x]` feito e verificado; `[ ]` pendente).
 - [x] Evidências salvas em texto: `docs/evidencias/control_ingestion_log.txt`, `contagens_bronze.txt`
 - [x] Evidências em PNG em `docs/evidencias/` (`execucao_01_full_load.png`, `execucao_02_incremental_sem_novidades.png`, `execucao_03_incremental_com_dados.png`), geradas a partir do `control_ingestion_log` por `jobs/gerar_evidencias_png.py` (renderização da tabela, não captura de tela)
 - [x] README com diagrama de arquitetura; `docs/ARQUITETURA.md` com o fluxo real
-- [x] Nenhuma credencial na árvore de trabalho nem no histórico **local** (`git log -p | Select-String "Aluno%40|167.88"` vazio)
-- [ ] Histórico limpo publicado: `git push --force-with-lease origin main` (o `origin/main` ainda tem a URI antiga; o repositório original da disciplina também a contém)
+- [x] Nenhuma credencial na árvore de trabalho (`git grep` por URI/senha vazio). Ressalva: o commit `init` do repositório original (template) contém uma URI de exemplo em `code-samples/create-secret.py`; esta entrega a remove, mas o commit antigo faz parte do histórico do repositório original e não pode ser apagado por um PR
+- [x] Branch da entrega publicada no fork a partir do histórico do repositório original (para o PR ter ancestral comum)
 - [x] `CONTRIBUICOES.md` preenchido, com commits
 - [x] Testes automatizados passando (`python -m pytest tests -q`)
 - [ ] Execução equivalente no Databricks (as evidências vieram do backend local `jobs/run_local.py`)
